@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>영어 단어 플래시카드</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        h1 {
+            color: white;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .progress-container {
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            padding: 5px 20px;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        .card-container {
+            perspective: 1000px;
+            margin: 20px 0;
+        }
+
+        .flashcard {
+            width: 350px;
+            height: 220px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+
+        .flashcard.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .card-front {
+            background: white;
+        }
+
+        .card-back {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            transform: rotateY(180deg);
+        }
+
+        .word {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .phonetic {
+            font-size: 1rem;
+            color: #666;
+            font-style: italic;
+        }
+
+        .meaning {
+            font-size: 1.8rem;
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        .example {
+            font-size: 0.9rem;
+            color: #555;
+            text-align: center;
+            font-style: italic;
+        }
+
+        .hint {
+            font-size: 0.8rem;
+            color: #999;
+            margin-top: 15px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .btn-nav {
+            background: white;
+            color: #667eea;
+        }
+
+        .btn-nav:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-nav:disabled {
+            background: #ccc;
+            color: #999;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-shuffle {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .btn-shuffle:hover {
+            background: #ee5a5a;
+        }
+
+        .btn-sound {
+            background: #339af0;
+            color: white;
+            padding: 8px 15px;
+            font-size: 1.2rem;
+        }
+
+        .btn-sound:hover {
+            background: #228be6;
+        }
+
+        .btn-sound.speaking {
+            background: #fab005;
+            animation: pulse 0.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .sound-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .auto-sound {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        .auto-sound input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .speed-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.2);
+            padding: 8px 15px;
+            border-radius: 20px;
+            color: white;
+            font-size: 0.9rem;
+        }
+
+        .speed-control select {
+            padding: 5px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .btn-know {
+            background: #51cf66;
+            color: white;
+        }
+
+        .btn-know:hover {
+            background: #40c057;
+        }
+
+        .btn-know.known {
+            background: #ffd43b;
+            color: #333;
+        }
+
+        .category-selector {
+            margin-bottom: 20px;
+        }
+
+        .category-selector select {
+            padding: 10px 20px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .stats {
+            background: rgba(255,255,255,0.2);
+            border-radius: 15px;
+            padding: 15px 25px;
+            margin-top: 20px;
+            color: white;
+            text-align: center;
+        }
+
+        .keyboard-hint {
+            color: rgba(255,255,255,0.7);
+            font-size: 0.85rem;
+            margin-top: 15px;
+        }
+
+        @media (max-width: 400px) {
+            .flashcard {
+                width: 300px;
+                height: 200px;
+            }
+            .word {
+                font-size: 2rem;
+            }
+            .meaning {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>영어 단어 플래시카드</h1>
+
+    <div class="category-selector">
+        <select id="categorySelect" onchange="changeCategory()">
+            <option value="all">전체 단어</option>
+            <option value="basic">기초 단어</option>
+            <option value="intermediate">중급 단어</option>
+            <option value="advanced">고급 단어</option>
+        </select>
+    </div>
+
+    <div class="progress-container">
+        <span id="progress">1 / 50</span>
+    </div>
+
+    <div class="sound-row">
+        <label class="auto-sound">
+            <input type="checkbox" id="autoSound" onchange="toggleAutoSound()">
+            자동 발음
+        </label>
+        <div class="speed-control">
+            <span>속도:</span>
+            <select id="speedSelect" onchange="changeSpeed()">
+                <option value="0.7">느리게</option>
+                <option value="1" selected>보통</option>
+                <option value="1.3">빠르게</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="card-container">
+        <div class="flashcard" id="flashcard" onclick="flipCard()">
+            <div class="card-face card-front">
+                <div class="word" id="word">Loading...</div>
+                <div class="phonetic" id="phonetic"></div>
+                <button class="btn btn-sound" id="soundBtn" onclick="event.stopPropagation(); speakWord();">🔊</button>
+                <div class="hint">클릭하여 뜻 보기</div>
+            </div>
+            <div class="card-face card-back">
+                <div class="meaning" id="meaning"></div>
+                <div class="example" id="example"></div>
+                <button class="btn btn-sound" onclick="event.stopPropagation(); speakExample();">🔊 예문 듣기</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-nav" id="prevBtn" onclick="prevCard()">◀ 이전</button>
+        <button class="btn btn-know" id="knowBtn" onclick="toggleKnown()">암기 완료</button>
+        <button class="btn btn-nav" id="nextBtn" onclick="nextCard()">다음 ▶</button>
+    </div>
+
+    <div class="controls">
+        <button class="btn btn-shuffle" onclick="shuffleCards()">🔀 섞기</button>
+    </div>
+
+    <div class="stats">
+        <div>암기 완료: <span id="knownCount">0</span> / <span id="totalCount">50</span></div>
+    </div>
+
+    <div class="keyboard-hint">
+        키보드: ← 이전 | → 다음 | Space 뒤집기 | Enter 암기완료 | S 발음 | E 예문
+    </div>
+
+    <script>
+        const allWords = [
+            // 기초 단어 (basic)
+            { word: "apple", phonetic: "[ˈæpəl]", meaning: "사과", example: "I eat an apple every day.", level: "basic" },
+            { word: "book", phonetic: "[bʊk]", meaning: "책", example: "This book is very interesting.", level: "basic" },
+            { word: "water", phonetic: "[ˈwɔːtər]", meaning: "물", example: "Please give me some water.", level: "basic" },
+            { word: "happy", phonetic: "[ˈhæpi]", meaning: "행복한", example: "I am happy to see you.", level: "basic" },
+            { word: "friend", phonetic: "[frend]", meaning: "친구", example: "She is my best friend.", level: "basic" },
+            { word: "school", phonetic: "[skuːl]", meaning: "학교", example: "I go to school every day.", level: "basic" },
+            { word: "family", phonetic: "[ˈfæməli]", meaning: "가족", example: "My family is very important.", level: "basic" },
+            { word: "time", phonetic: "[taɪm]", meaning: "시간", example: "What time is it now?", level: "basic" },
+            { word: "house", phonetic: "[haʊs]", meaning: "집", example: "I live in a big house.", level: "basic" },
+            { word: "music", phonetic: "[ˈmjuːzɪk]", meaning: "음악", example: "I love listening to music.", level: "basic" },
+            { word: "beautiful", phonetic: "[ˈbjuːtɪfəl]", meaning: "아름다운", example: "The sunset is beautiful.", level: "basic" },
+            { word: "important", phonetic: "[ɪmˈpɔːrtənt]", meaning: "중요한", example: "This is very important.", level: "basic" },
+            { word: "different", phonetic: "[ˈdɪfərənt]", meaning: "다른", example: "We have different opinions.", level: "basic" },
+            { word: "understand", phonetic: "[ˌʌndərˈstænd]", meaning: "이해하다", example: "I understand your point.", level: "basic" },
+            { word: "remember", phonetic: "[rɪˈmembər]", meaning: "기억하다", example: "I remember that day.", level: "basic" },
+
+            // 중급 단어 (intermediate)
+            { word: "accomplish", phonetic: "[əˈkɑːmplɪʃ]", meaning: "성취하다", example: "She accomplished her goal.", level: "intermediate" },
+            { word: "ambitious", phonetic: "[æmˈbɪʃəs]", meaning: "야망있는", example: "He is very ambitious.", level: "intermediate" },
+            { word: "consequence", phonetic: "[ˈkɑːnsɪkwens]", meaning: "결과, 영향", example: "Consider the consequences.", level: "intermediate" },
+            { word: "determine", phonetic: "[dɪˈtɜːrmɪn]", meaning: "결정하다", example: "We need to determine the cause.", level: "intermediate" },
+            { word: "efficient", phonetic: "[ɪˈfɪʃənt]", meaning: "효율적인", example: "This method is more efficient.", level: "intermediate" },
+            { word: "enthusiasm", phonetic: "[ɪnˈθuːziæzəm]", meaning: "열정", example: "She shows great enthusiasm.", level: "intermediate" },
+            { word: "fascinate", phonetic: "[ˈfæsɪneɪt]", meaning: "매료시키다", example: "The story fascinates me.", level: "intermediate" },
+            { word: "generous", phonetic: "[ˈdʒenərəs]", meaning: "관대한", example: "He is very generous.", level: "intermediate" },
+            { word: "hesitate", phonetic: "[ˈhezɪteɪt]", meaning: "망설이다", example: "Don't hesitate to ask.", level: "intermediate" },
+            { word: "influence", phonetic: "[ˈɪnfluəns]", meaning: "영향", example: "Music has a big influence on me.", level: "intermediate" },
+            { word: "jealous", phonetic: "[ˈdʒeləs]", meaning: "질투하는", example: "She felt jealous.", level: "intermediate" },
+            { word: "knowledge", phonetic: "[ˈnɑːlɪdʒ]", meaning: "지식", example: "Knowledge is power.", level: "intermediate" },
+            { word: "magnificent", phonetic: "[mæɡˈnɪfɪsənt]", meaning: "웅장한", example: "The view is magnificent.", level: "intermediate" },
+            { word: "negotiate", phonetic: "[nɪˈɡoʊʃieɪt]", meaning: "협상하다", example: "They negotiated a deal.", level: "intermediate" },
+            { word: "obvious", phonetic: "[ˈɑːbviəs]", meaning: "명백한", example: "The answer is obvious.", level: "intermediate" },
+            { word: "persuade", phonetic: "[pərˈsweɪd]", meaning: "설득하다", example: "I persuaded him to come.", level: "intermediate" },
+            { word: "reliable", phonetic: "[rɪˈlaɪəbəl]", meaning: "믿을 수 있는", example: "He is very reliable.", level: "intermediate" },
+            { word: "significant", phonetic: "[sɪɡˈnɪfɪkənt]", meaning: "중요한, 의미있는", example: "This is a significant change.", level: "intermediate" },
+
+            // 고급 단어 (advanced)
+            { word: "ambiguous", phonetic: "[æmˈbɪɡjuəs]", meaning: "모호한", example: "The statement was ambiguous.", level: "advanced" },
+            { word: "benevolent", phonetic: "[bəˈnevələnt]", meaning: "자비로운", example: "A benevolent leader.", level: "advanced" },
+            { word: "comprehensive", phonetic: "[ˌkɑːmprɪˈhensɪv]", meaning: "포괄적인", example: "A comprehensive guide.", level: "advanced" },
+            { word: "diligent", phonetic: "[ˈdɪlɪdʒənt]", meaning: "부지런한", example: "She is a diligent worker.", level: "advanced" },
+            { word: "eloquent", phonetic: "[ˈeləkwənt]", meaning: "웅변의, 설득력 있는", example: "An eloquent speech.", level: "advanced" },
+            { word: "fluctuate", phonetic: "[ˈflʌktʃueɪt]", meaning: "변동하다", example: "Prices fluctuate daily.", level: "advanced" },
+            { word: "gregarious", phonetic: "[ɡrɪˈɡeriəs]", meaning: "사교적인", example: "He has a gregarious personality.", level: "advanced" },
+            { word: "hypothetical", phonetic: "[ˌhaɪpəˈθetɪkəl]", meaning: "가설의", example: "A hypothetical situation.", level: "advanced" },
+            { word: "inevitable", phonetic: "[ɪnˈevɪtəbəl]", meaning: "불가피한", example: "Change is inevitable.", level: "advanced" },
+            { word: "juxtapose", phonetic: "[ˌdʒʌkstəˈpoʊz]", meaning: "나란히 놓다", example: "Juxtapose the two ideas.", level: "advanced" },
+            { word: "meticulous", phonetic: "[məˈtɪkjələs]", meaning: "꼼꼼한", example: "Meticulous attention to detail.", level: "advanced" },
+            { word: "nonchalant", phonetic: "[ˌnɑːnʃəˈlɑːnt]", meaning: "무관심한", example: "He seemed nonchalant.", level: "advanced" },
+            { word: "pragmatic", phonetic: "[præɡˈmætɪk]", meaning: "실용적인", example: "A pragmatic approach.", level: "advanced" },
+            { word: "quintessential", phonetic: "[ˌkwɪntɪˈsenʃəl]", meaning: "전형적인", example: "The quintessential example.", level: "advanced" },
+            { word: "resilient", phonetic: "[rɪˈzɪliənt]", meaning: "회복력 있는", example: "Children are resilient.", level: "advanced" },
+            { word: "scrutinize", phonetic: "[ˈskruːtənaɪz]", meaning: "면밀히 조사하다", example: "Scrutinize the evidence.", level: "advanced" },
+            { word: "tenacious", phonetic: "[təˈneɪʃəs]", meaning: "끈질긴", example: "A tenacious competitor.", level: "advanced" }
+        ];
+
+        let words = [...allWords];
+        let currentIndex = 0;
+        let knownWords = new Set();
+        let autoSound = false;
+        let speechRate = 1;
+
+        // 음성 합성 설정
+        const synth = window.speechSynthesis;
+        let englishVoice = null;
+
+        // 영어 음성 로드
+        function loadVoices() {
+            const voices = synth.getVoices();
+            englishVoice = voices.find(voice => voice.lang.startsWith('en-US')) ||
+                           voices.find(voice => voice.lang.startsWith('en-GB')) ||
+                           voices.find(voice => voice.lang.startsWith('en'));
+        }
+
+        // 음성이 로드될 때 다시 시도
+        if (synth.onvoiceschanged !== undefined) {
+            synth.onvoiceschanged = loadVoices;
+        }
+        loadVoices();
+
+        // 단어 발음
+        function speakWord() {
+            const card = words[currentIndex];
+            speak(card.word);
+        }
+
+        // 예문 발음
+        function speakExample() {
+            const card = words[currentIndex];
+            speak(card.example);
+        }
+
+        // 텍스트 발음 함수
+        function speak(text) {
+            // 이전 발음 중단
+            synth.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = speechRate;
+            utterance.pitch = 1;
+
+            if (englishVoice) {
+                utterance.voice = englishVoice;
+            }
+
+            // 발음 중 버튼 스타일 변경
+            const soundBtn = document.getElementById('soundBtn');
+            soundBtn.classList.add('speaking');
+
+            utterance.onend = () => {
+                soundBtn.classList.remove('speaking');
+            };
+
+            utterance.onerror = () => {
+                soundBtn.classList.remove('speaking');
+            };
+
+            synth.speak(utterance);
+        }
+
+        // 자동 발음 토글
+        function toggleAutoSound() {
+            autoSound = document.getElementById('autoSound').checked;
+            if (autoSound) {
+                speakWord();
+            }
+        }
+
+        // 발음 속도 변경
+        function changeSpeed() {
+            speechRate = parseFloat(document.getElementById('speedSelect').value);
+        }
+
+        function changeCategory() {
+            const category = document.getElementById('categorySelect').value;
+            if (category === 'all') {
+                words = [...allWords];
+            } else {
+                words = allWords.filter(w => w.level === category);
+            }
+            currentIndex = 0;
+            knownWords.clear();
+            updateCard();
+            updateStats();
+        }
+
+        function updateCard() {
+            const card = words[currentIndex];
+            document.getElementById('word').textContent = card.word;
+            document.getElementById('phonetic').textContent = card.phonetic;
+            document.getElementById('meaning').textContent = card.meaning;
+            document.getElementById('example').textContent = card.example;
+            document.getElementById('progress').textContent = `${currentIndex + 1} / ${words.length}`;
+
+            document.getElementById('flashcard').classList.remove('flipped');
+
+            document.getElementById('prevBtn').disabled = currentIndex === 0;
+            document.getElementById('nextBtn').disabled = currentIndex === words.length - 1;
+
+            const knowBtn = document.getElementById('knowBtn');
+            if (knownWords.has(currentIndex)) {
+                knowBtn.classList.add('known');
+                knowBtn.textContent = '암기 완료 ✓';
+            } else {
+                knowBtn.classList.remove('known');
+                knowBtn.textContent = '암기 완료';
+            }
+
+            // 자동 발음
+            if (autoSound) {
+                setTimeout(() => speakWord(), 300);
+            }
+        }
+
+        function flipCard() {
+            document.getElementById('flashcard').classList.toggle('flipped');
+        }
+
+        function prevCard() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateCard();
+            }
+        }
+
+        function nextCard() {
+            if (currentIndex < words.length - 1) {
+                currentIndex++;
+                updateCard();
+            }
+        }
+
+        function toggleKnown() {
+            if (knownWords.has(currentIndex)) {
+                knownWords.delete(currentIndex);
+            } else {
+                knownWords.add(currentIndex);
+            }
+            updateCard();
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('knownCount').textContent = knownWords.size;
+            document.getElementById('totalCount').textContent = words.length;
+        }
+
+        function shuffleCards() {
+            for (let i = words.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [words[i], words[j]] = [words[j], words[i]];
+            }
+            currentIndex = 0;
+            knownWords.clear();
+            updateCard();
+            updateStats();
+        }
+
+        // 키보드 단축키
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case 'ArrowLeft':
+                    prevCard();
+                    break;
+                case 'ArrowRight':
+                    nextCard();
+                    break;
+                case ' ':
+                    e.preventDefault();
+                    flipCard();
+                    break;
+                case 'Enter':
+                    toggleKnown();
+                    break;
+                case 's':
+                case 'S':
+                    speakWord();
+                    break;
+                case 'e':
+                case 'E':
+                    speakExample();
+                    break;
+            }
+        });
+
+        // 초기화
+        updateCard();
+        updateStats();
+    </script>
+</body>
+</html>
